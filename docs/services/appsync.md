@@ -706,13 +706,13 @@ reaches `CREATE_COMPLETE` and nothing is created for it. Set
 
 ## Not Implemented
 
-These AWS AppSync capabilities are not yet implemented and are tracked in future phases:
+These AWS AppSync capabilities are not yet implemented:
 
 - **Data source adapters**: EventBridge, OpenSearch, and Bedrock connectors
-- **Guardrails** (Phase 10): query depth / complexity limits and related errors
-- **Realtime subscriptions** (Phase 11+): WebSocket real-time subscriptions
+- **Guardrails**: query depth / complexity limits and related errors
+- **Realtime subscriptions**: WebSocket real-time subscriptions
 - **Caching**: API-level and per-resolver caching
-- **Merged API source management**: `AssociateMergedGraphqlApi`, `AssociateSourceGraphqlApi`, `StartSchemaMerge`, `ListTypesByAssociation`
+- **Merging source APIs**: `StartSchemaMerge` and `ListTypesByAssociation` (the [associations](#merged-api-associations) themselves are served)
 - **Data source introspection**: `StartDataSourceIntrospection`, `GetDataSourceIntrospection`
 
 ## Configuration

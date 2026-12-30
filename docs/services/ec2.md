@@ -1106,8 +1106,7 @@ omitted from the response entirely when no blocks are set, rather than sent empt
 Creating a gateway with either default-route-table option enabled also creates the route table
 AWS creates, and reports its id as `associationDefaultRouteTableId` and
 `propagationDefaultRouteTableId`. Both name the same table. Disabling both leaves the ids absent.
-The actions that operate on transit gateway route tables directly — creating them, associating
-attachments, enabling propagation — are not implemented yet, and neither are attachments.
+Attachments and further route tables have their own actions, described below.
 
 State is reported settled rather than transitional: AWS returns a new gateway as `pending` and
 reaches `available` roughly a minute later, and reports `deleting` before `deleted`. Nothing here

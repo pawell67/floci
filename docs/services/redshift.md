@@ -1046,8 +1046,12 @@ Floci's Redshift auth proxy inspects frontend queries on the PostgreSQL wire pro
 
 ### Redshift Spectrum Phase 1
 
-The PostgreSQL wire proxy supports a bounded Spectrum subset for CSV data in S3. The supported
-statements are:
+This section describes external schemas whose database does not exist in Glue. A schema over a Glue
+database supports much more: see [Relational queries](#relational-queries-over-glue-backed-external-csv-tables)
+and [Glue-backed external table lifecycle](#glue-backed-external-table-lifecycle).
+
+For a database that is not in Glue, the PostgreSQL wire proxy supports a bounded Spectrum subset for
+CSV data in S3. The supported statements are:
 
 ```sql
 CREATE EXTERNAL SCHEMA <schema>
@@ -1074,11 +1078,11 @@ session-scoped and is cleaned up when the connection terminates, avoiding race c
 with the streaming backend-to-client pump. Each query materializes its own table, so a
 long-lived or pooled connection holds one copy per query until it closes.
 
-`IAM_ROLE` is parsed and retained in the external schema metadata. Phase 1 does not yet assume
-the role or evaluate its IAM policy for Spectrum reads. S3 authorization therefore follows the
-current S3 emulator authorization mode, and role-specific Spectrum access enforcement is a
-future phase. Parquet, JSON, Avro, ORC, partition discovery, `ALTER`, and `DROP` lifecycle
-operations are not supported in Phase 1.
+For these schemas `IAM_ROLE` is parsed and retained in the external schema metadata, but Floci does not
+assume the role or evaluate its IAM policy for reads. S3 authorization follows the current S3
+emulator authorization mode. Formats other than CSV, partitions, `ALTER` and `DROP` are not supported
+for them. A schema over a Glue database checks its role and adds Parquet, JSON through a JSON SerDe,
+partitions, `ALTER TABLE ... ADD PARTITION` and `DROP`.
 
 ### Relational queries over Glue-backed external CSV tables
 
@@ -1899,11 +1903,11 @@ These views expose the documented Redshift column names, types, and ordering map
 
 ## Out of Scope
 
-- Real Redshift SQL semantics: the data plane is stock PostgreSQL. Redshift-only table DDL keywords (DISTSTYLE / DISTKEY / SORTKEY / ENCODE) are stripped so CREATE TABLE / ALTER TABLE executes (see [SQL Interceptor](#sql-interceptor)), but the distribution/sort behavior they request is not; SUPER and Spectrum features outside the documented [Phase 1 subset](#redshift-spectrum-phase-1) are not emulated.
-- Multi-node clusters: `NodeType` and `NumberOfNodes` are stored as metadata; every cluster is a single PostgreSQL container.
+- Real Redshift SQL semantics: the data plane is stock PostgreSQL. Redshift-only table DDL keywords (DISTSTYLE / DISTKEY / SORTKEY / ENCODE) are stripped so CREATE TABLE / ALTER TABLE executes (see [SQL Interceptor](#sql-interceptor)), but the distribution/sort behavior they request is not; SUPER and Spectrum features outside those documented under [SUPER and VARBYTE](#super-and-varbyte) and [Redshift Spectrum](#redshift-spectrum-phase-1) are not emulated.
+- Multi-node clusters: `NodeType` is stored as metadata and `NumberOfNodes` is accepted but not stored; every cluster is a single PostgreSQL container.
 - Parameter groups apply no real engine settings; values are stored and echoed back only.
 - Subnet groups, VPC routing, and security groups are metadata only. A subnet group still records its tags, and takes its VPC and each subnet's availability zone from EC2 when the subnets exist there; subnets EC2 does not know are kept as given.
-- Resize, pause/resume, and IAM authentication.
+- Resizing a cluster.
 - A role of another account is supported for COPY, UNLOAD, Spectrum external schemas and Lambda UDFs only as a later
   role of a chain, `IAM_ROLE '<cluster-account-role>,<other-account-role>'`. The first role must be associated with
   the cluster. AWS does not allow role chaining with
