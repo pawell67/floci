@@ -91,6 +91,33 @@ public class Ec2StoredResourceArns implements StoredResourceArns {
                 regionResolver::partitionForRegion);
     }
 
+    /**
+     * What EC2 holds for the caller under the id the ARN {@code resource} ends in, in the ARN's Region, the caller's
+     * where it names none, as its handlers find it ({@link Ec2Service#heldResources}, a read that writes nothing): the
+     * record the request-resources table reads the keys of its type from. Empty for an ARN of another account, whose
+     * resources the caller's handlers do not find, an id left open, or a resource EC2 holds no record of.
+     */
+    @Override
+    public Optional<Object> heldRecord(String resource) {
+        if (!AwsArnUtils.isArn(resource) || resource.contains("*") || resource.contains("?")) {
+            return Optional.empty();
+        }
+        AwsArnUtils.Arn arn = AwsArnUtils.parse(resource);
+        String[] parts = arn.resource().split("/", 2);
+        if (!namespace().equals(arn.service()) || parts.length != 2 || parts[1].isEmpty()
+                || !arn.accountId().isEmpty() && !arn.accountId().equals(regionResolver.getAccountId())) {
+            return Optional.empty();
+        }
+        String region = arn.region().isEmpty() ? regionResolver.getRegion() : arn.region();
+        return Optional.ofNullable(ec2.heldResources(region, parts[0], List.of(parts[1])).get(parts[1]));
+    }
+
+    /** The account holding EC2's resource of {@code type} under {@code id} ({@link Ec2Service#heldAccount}). */
+    @Override
+    public Optional<String> heldAccount(String type, String id, String region) {
+        return ec2.heldAccount(region, type, id);
+    }
+
     @Override
     public Optional<String> findByMembers(String type, List<String> names, String region) {
         if (("instance".equals(type) || "network-interface".equals(type)) && names.size() == 1) {

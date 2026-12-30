@@ -1291,6 +1291,16 @@ public final class RequestResources {
     }
 
     /**
+     * Whether the table's entry for {@code operation} gives a resource of {@code type} it makes ({@code made}: a
+     * RunInstances' instance) or uses with its id open ({@code used}: a RunInstances' volumes, which its service says
+     * it makes), so that its service is asked what it makes of the type.
+     */
+    public static boolean makesOrUses(String operation, String type) {
+        return RequestResourceMembers.table().operations().getOrDefault(operation, List.of()).stream()
+                .anyMatch(resource -> (resource.made() || resource.used()) && resource.types().contains(type));
+    }
+
+    /**
      * Those of {@code resources} a caller of {@code operation} needs only one of, each with the value it is of: an
      * Amazon MWAA login's Airflow roles by their name. Empty for an operation the table gives no such resource.
      */
